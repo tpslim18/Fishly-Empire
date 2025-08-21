@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Fishing Tycoon — Deluxe</title>
+<style>
+  :root{
+    --ui-bg:#0f1320;--ui-panel:#171c2b;--ui-accent:#3bd6ff;--ui-accent-2:#96f7a9;--ui-text:#e6ecff;
+    --gold:#ffd95e;--danger:#ff6b6b;--muted:#93a0c0;--good:#96f7a9;--lock:#e08eff;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:#0a0d14;color:var(--ui-text);font:600 14px/1.2 system-ui,Segoe UI,Roboto,Arial}
+  .wrap{display:grid;grid-template-rows:auto 1fr auto;min-height:100vh}
+  header{
+    display:flex;gap:14px;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #1f2740;
+    background:linear-gradient(180deg,#0f1628,#0b1122)
+  }
+  .brand{display:flex;gap:10px;align-items:center}
+  .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--ui-accent)}
+  .brand h1{font-size:16px;margin:0;letter-spacing:.4px}
+  .stats{display:flex;gap:14px;flex-wrap:wrap}
+  .chip{
+    background:var(--ui-panel);border:1px solid #232a46;border-radius:999px;padding:8px 12px;display:flex;align-items:center;gap:8px;white-space:nowrap
+  }
+  .chip .val{font-weight:800}
+  .chip .coin{color:var(--gold)}
+  .bar{height:6px;background:#1e2744;border-radius:999px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--ui-accent),var(--ui-accent-2));width:0%}
+  main{display:grid;grid-template-columns:1fr 340px;gap:14px;padding:14px}
+  #game{background:#000;border:1px solid #1f2740;border-radius:14px;overflow:hidden;box-shadow:0 5px 30px rgba(0,0,0,.35);position:relative}
+  canvas{display:block;width:100%;height:100%}
+  aside{background:var(--ui-panel);border:1px solid #1f2740;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+  h2{font-size:15px;margin:0 0 6px 0;color:#cfe0ff}
+  .btn{
+    appearance:none;border:1px solid #293151;background:#1a213a;color:var(--ui-text);padding:10px 12px;border-radius:12px;font-weight:800;letter-spacing:.2px;cursor:pointer;transition:.15s transform,.15s filter,.15s background
+  }
+  .btn:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(30%)}
+  .btn:hover:not(:disabled){transform:translateY(-1px);background:#212a4b}
+  .btn.primary{background:linear-gradient(180deg,#2a7cf5,#1b58c9);border-color:#2460d6}
+  .btn.gold{background:linear-gradient(180deg,#ffd86b,#f3b63b);color:#3b2b00;border-color:#d39b2b}
+  .btn.danger{background:linear-gradient(180deg,#ff7f7f,#e05656);border-color:#c24040}
+  .btn.ghost{background:#121a34;border-color:#2a355e}
+  .row{display:flex;gap:8px;align-items:center}
+  .col{display:flex;flex-direction:column;gap:8px}
+  .upgrade{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px;border:1px solid #243055;border-radius:12px;background:#121831}
+  .legend{font-size:12px;color:#9fb3ff}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .panel{border:1px solid #243055;border-radius:12px;background:#11182f;padding:10px;display:flex;flex-direction:column;gap:8px}
+  .log-btn{justify-content:center}
+  .grid{display:grid;grid-template-columns:1fr auto;gap:8px}
+  .tag{padding:2px 6px;border-radius:8px;font-weight:800;font-size:12px}
+  .tag.lock{background:#2b1b3f;color:#ffccff;border:1px solid #4a2d70}
+  .tag.ok{background:#113522;color:#96f7a9;border:1px solid #1e5a34}
+  footer{padding:10px 14px;border-top:1px solid #1f2740;color:#7f92c9;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .note{opacity:.9}
+  .kbd{border:1px solid #2b3560;background:#151c39;border-radius:6px;padding:2px 6px;font-weight:800}
+  .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,16,.65);backdrop-filter:blur(6px);z-index:10}
+  .modal.open{display:flex}
+  .modal .sheet{width:min(900px,92vw);max-height:85vh;overflow:auto;padding:16px;border-radius:14px;border:1px solid #27335a;background:#0f1731;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  .fish-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+  .card{border:1px solid #23305a;border-radius:12px;background:#101939;padding:10px;display:flex;gap:10px;align-items:center}
+  .card svg{width:52px;height:32px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
+  .card h4{margin:0 0 2px 0;font-size:14px}
+  .card p{margin:0;color:#9fb3ff;font-weight:700;font-size:12px}
+  .right-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  select{background:#121a34;border:1px solid #2a355e;color:#e6ecff;border-radius:10px;padding:8px 10px;font-weight:800}
+  @media (max-width: 1000px){main{grid-template-columns:1fr}aside{order:-1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>Fishing Tycoon — Deluxe</h1>
+    </div>
+    <div class="stats">
+      <div class="chip">Money: <span class="val coin" id="money">$0</span></div>
+      <div class="chip">Cap: <span class="val" id="cap">10</span></div>
+      <div class="chip">Boat Lv: <span class="val" id="boatLv">1</span></div>
+      <div class="chip">Net Lv: <span class="val" id="netLv">1</span></div>
+      <div class="chip">Mult: <span class="val" id="mult">x1.00</span></div>
+      <div class="chip">Daytime<div class="bar" style="width:120px;margin-left:10px"><i id="daybar"></i></div></div>
+      <div class="chip" id="stormChip" style="display:none">🌧️ Storm</div>
+      <div class="chip" id="chumChip" style="display:none">🩸 Chum</div>
+    </div>
+    <div class="right-row">
+      <button id="muteBtn" class="btn ghost">🔈 Sound: On</button>
+      <div class="chip">Slot
+        <select id="slotSel" title="Save Slot">
+          <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="game"><canvas id="c"></canvas></div>
+    <aside>
+      <div class="col">
+        <h2>Controls</h2>
+        <div class="row">
+          <button id="runBtn" class="btn primary">▶ Run Trip</button>
+          <button id="chumBtn" class="btn danger" disabled>🩸 Chum Water ($500)</button>
+          <button id="logBtn" class="btn">📒 Logbook</button>
+        </div>
+        <small class="legend">Earn money when the boat returns. Chum unlocks after your first upgrade; it turns the far fishing zone pink for 60s and boosts big-fish odds.</small>
+      </div>
+
+      <div class="grid panel">
+        <div>
+          <h2>Fishing Grounds</h2>
+          <div id="groundsUI" class="col"></div>
+        </div>
+        <div>
+          <span class="tag ok" id="currentGroundTag">Harbor</span>
+        </div>
+      </div>
+
+      <div class="col">
+        <h2>Upgrades</h2>
+        <div class="upgrade">
+          <div><strong>Boat Speed</strong><br><small>Faster travel to grounds</small></div>
+          <button id="buyBoat" class="btn gold"></button>
+        </div>
+        <div class="upgrade">
+          <div><strong>Net Speed</strong><br><small>Faster lower/raise</small></div>
+          <button id="buyNet" class="btn gold"></button>
+        </div>
+        <div class="upgrade">
+          <div><strong>Net Capacity</strong><br><small>More fish per trip</small></div>
+          <button id="buyCap" class="btn gold"></button>
+        </div>
+        <div class="upgrade">
+          <div>
+            <strong>Prestige: Sell Boat</strong><br>
+            <small>Reset progress for a permanent income boost</small>
+          </div>
+          <button id="prestigeBtn" class="btn" title="Requires $50,000 minimum">⭐ Prestige</button>
+        </div>
+
+        <div class="panel">
+          <div class="row" style="justify-content:space-between">
+            <span>Chum Duration</span><span id="chumTimer" class="legend">—</span>
+          </div>
+          <div class="bar"><i id="chumBar"></i></div>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="panel">
+          <h2>Recent Haul</h2>
+          <div id="lastCatch" class="legend">No trips yet.</div>
+        </div>
+        <div class="panel">
+          <h2>Settings</h2>
+          <div class="row">
+            <button id="hardReset" class="btn">Reset Slot</button>
+            <span class="legend">Resets only the selected save slot.</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <div class="note">Canvas engine with day/night, storms, waves & boat bobbing. Cosmetic only—no penalties.</div>
+    <div class="note">Hotkeys: <span class="kbd">R</span> Run · <span class="kbd">C</span> Chum · <span class="kbd">L</span> Logbook · <span class="kbd">M</span> Mute</div>
+  </footer>
+</div>
+
+<!-- Logbook Modal -->
+<div class="modal" id="logModal" aria-hidden="true">
+  <div class="sheet">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h2 style="margin:0">Logbook — Species Collected</h2>
+      <button class="btn" id="closeLog">Close</button>
+    </div>
+    <div class="fish-grid" id="logGrid"></div>
+  </div>
+</div>
+
+<script>
+/* ============================
+   CONFIG
+============================ */
+const CONFIG = {
+  version:'v2',
+  baseCapacity: 10,
+  baseBoatSpeed: 80,     // px/sec at level 1
+  baseNetSpeed: 1.0,     // seconds down or up at level 1
+  speedPerLevel: 18,     // +px/sec per boat level
+  netSpeedBonus: 0.1,    // -seconds per net level
+  minNetSpeed: 0.35,
+  capPerLevel: 10,
+  maxLevels: 25,
+  prices: {
+    boat: lvl => Math.round(150 * Math.pow(1.3,  (lvl-1))),
+    net:  lvl => Math.round(120 * Math.pow(1.28, (lvl-1))),
+    cap:  lvl => Math.round(200 * Math.pow(1.32, (lvl-1))),
+  },
+  chum: { cost: 500, duration: 60_000 },
+  dayCycleMs: 90_000,
+  stormChancePerMinute: 0.22,
+  stormLengthMs: [20_000, 40_000],
+  canvasTargetHeight: 540,
+  prestige: { unlockMoney: 50000, bonusPer: 0.2 }, // +20% per prestige
+};
+
+const GROUNDS = [
+  { id:'harbor', name:'Harbor', dist:0.82, unlock:0,    valueMul:1.00, weights:{ } },
+  { id:'coast',  name:'Coast',  dist:0.88, unlock:5000, valueMul:1.10, weights:{salmon:1.3,tuna:1.5,sword:1.7} },
+  { id:'ocean',  name:'Open Ocean', dist:0.92, unlock:25000, valueMul:1.25, weights:{tuna:1.8,sword:2.2,koi:1.8} },
+];
+
+/* Fish catalog */
+const FISH = [
+  {id:'sardine', name:'Sardine', value:8,  color:'#8ecae6', big:false},
+  {id:'anchovy', name:'Anchovy', value:10, color:'#77b6f1', big:false},
+  {id:'herring', name:'Herring', value:12, color:'#9fd0ff', big:false},
+  {id:'mackerel',name:'Mackerel',value:22, color:'#6bd8a9', big:false},
+  {id:'cod',    name:'Cod',     value:35, color:'#7cc57b', big:false},
+  {id:'salmon', name:'Salmon',  value:55, color:'#ff8fa3', big:true},
+  {id:'tuna',   name:'Tuna',    value:85, color:'#5bb1ff', big:true},
+  {id:'sword',  name:'Swordfish',value:130,color:'#3d7cff', big:true},
+  {id:'koi',    name:'Golden Koi',value:220,color:'#ffd95e', big:true, rare:true}
+];
+const BASE_W = {sardine:40,anchovy:35,herring:30,mackerel:20,cod:12,salmon:5,tuna:3,sword:2,koi:1};
+const CHUM_W = {sardine:22,anchovy:20,herring:18,mackerel:18,cod:14,salmon:10,tuna:7,sword:5,koi:2};
+
+/* ============================
+   STATE
+============================ */
+const DEFAULT_STATE = ()=>({
+  money: 0,
+  capacityLv: 1,
+  boatLv: 1,
+  netLv: 1,
+  chumUntil: 0,
+  chumUnlocked: false,
+
+  running: false,
+  phase: 'idle',
+  tPhaseStart: 0,
+  boatX: 100, boatY: 0,
+  netDepth: 0,
+  catchResults: [],
+
+  dayStart: performance.now(),
+  stormUntil: 0,
+  storming: false,
+
+  logbook: {},
+  // Deluxe:
+  currentGround: 'harbor',
+  unlockedGrounds: { harbor:true },
+  prestigeCount: 0,
+  multiplier: 1.0,
+
+  settings: { muted:false, slot: loadLastSlot() },
+});
+let state = DEFAULT_STATE();
+
+/* ============================
+   SAVE / LOAD (multi-slot)
+============================ */
+function slotKey(slot){ return `fishing-tycoon-${CONFIG.version}-slot-${slot}` }
+function loadLastSlot(){
+  const s = localStorage.getItem(`fishing-tycoon-${CONFIG.version}-last-slot`);
+  const n = parseInt(s||'1',10);
+  return Math.min(Math.max(n||1,1),3);
+}
+function rememberSlot(slot){
+  localStorage.setItem(`fishing-tycoon-${CONFIG.version}-last-slot`, String(slot));
+}
+function save(){
+  const {settings, ...rest} = state;
+  const data = {...rest, settings:{...settings}}; // save settings with slot
+  localStorage.setItem(slotKey(settings.slot), JSON.stringify(data));
+  rememberSlot(settings.slot);
+}
+function load(slot){
+  const raw = localStorage.getItem(slotKey(slot));
+  state = DEFAULT_STATE();
+  state.settings.slot = slot;
+  if(!raw){ save(); return; }
+  try{
+    const data = JSON.parse(raw);
+    Object.assign(state, DEFAULT_STATE(), data);
+  }catch(e){}
+}
+
+/* ============================
+   AUDIO (WebAudio)
+============================ */
+let actx=null, master=null, rainNode=null, rainGain=null;
+function ensureAudio(){
+  if(actx) return;
+  actx = new (window.AudioContext||window.webkitAudioContext)();
+  master = actx.createGain();
+  master.gain.value = state.settings.muted? 0 : 0.8;
+  master.connect(actx.destination);
+}
+function setMuted(m){
+  state.settings.muted = m;
+  if(!actx) return;
+  master.gain.value = m? 0 : 0.8;
+}
+function now(){ return actx.currentTime }
+function playSplash(){
+  if(!actx) return;
+  const dur=0.25;
+  const buf = actx.createBuffer(1, actx.sampleRate*dur, actx.sampleRate);
+  const ch = buf.getChannelData(0);
+  for(let i=0;i<ch.length;i++){
+    ch[i] = (Math.random()*2-1) * Math.exp(-6*i/ch.length);
+  }
+  const src = actx.createBufferSource(); src.buffer=buf;
+  const g = actx.createGain(); g.gain.value=0.6;
+  const lp = actx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=800;
+  src.connect(lp); lp.connect(g); g.connect(master);
+  src.start();
+}
+function playWinch(seconds=0.8){
+  if(!actx) return;
+  const osc = actx.createOscillator();
+  const g = actx.createGain();
+  osc.type='sawtooth';
+  osc.frequency.setValueAtTime(220, now());
+  osc.frequency.linearRampToValueAtTime(130, now()+seconds);
+  g.gain.value=0.0;
+  g.gain.linearRampToValueAtTime(0.25, now()+0.05);
+  g.gain.linearRampToValueAtTime(0.0, now()+seconds);
+  osc.connect(g); g.connect(master);
+  osc.start(); osc.stop(now()+seconds+0.02);
+}
+function startRain(){
+  if(!actx || rainNode) return;
+  // Pink-ish noise
+  const node = actx.createScriptProcessor(1024,1,1);
+  let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+  node.onaudioprocess = e=>{
+    const out = e.outputBuffer.getChannelData(0);
+    for(let i=0;i<out.length;i++){
+      const white = Math.random()*2-1;
+      b0 = 0.99886*b0 + white*0.0555179;
+      b1 = 0.99332*b1 + white*0.0750759;
+      b2 = 0.96900*b2 + white*0.1538520;
+      b3 = 0.86650*b3 + white*0.3104856;
+      b4 = 0.55000*b4 + white*0.5329522;
+      b5 = -0.7616*b5 - white*0.0168980;
+      const pink = b0+b1+b2+b3+b4+b5+b6+white*0.5362;
+      b6 = white*0.115926;
+      out[i] = pink*0.08;
+    }
+  };
+  const g = actx.createGain(); g.gain.value = state.settings.muted? 0 : 0.4;
+  node.connect(g); g.connect(master);
+  rainNode = node; rainGain=g;
+}
+function stopRain(){
+  if(!rainNode) return;
+  try{ rainNode.disconnect(); rainGain.disconnect(); }catch(e){}
+  rainNode=null; rainGain=null;
+}
+
+/* ============================
+   CANVAS
+============================ */
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+function fitCanvas(){
+  const rect = document.getElementById('game').getBoundingClientRect();
+  const aspect = rect.width / rect.height;
+  const h = CONFIG.canvasTargetHeight;
+  const w = Math.round(h * aspect);
+  canvas.width = w; canvas.height = h;
+}
+addEventListener('resize', fitCanvas); fitCanvas();
+
+/* ============================
+   UI HOOKS
+============================ */
+const moneyEl = document.getElementById('money');
+const capEl = document.getElementById('cap');
+const boatLvEl = document.getElementById('boatLv');
+const netLvEl = document.getElementById('netLv');
+const multEl = document.getElementById('mult');
+const dayBarEl = document.getElementById('daybar');
+const stormChip = document.getElementById('stormChip');
+const chumChip = document.getElementById('chumChip');
+const chumBar = document.getElementById('chumBar');
+const chumTimer = document.getElementById('chumTimer');
+const runBtn = document.getElementById('runBtn');
+const chumBtn = document.getElementById('chumBtn');
+const buyBoatBtn = document.getElementById('buyBoat');
+const buyNetBtn = document.getElementById('buyNet');
+const buyCapBtn = document.getElementById('buyCap');
+const prestigeBtn = document.getElementById('prestigeBtn');
+const lastCatchEl = document.getElementById('lastCatch');
+const resetBtn = document.getElementById('hardReset');
+const logBtn = document.getElementById('logBtn');
+const logModal = document.getElementById('logModal');
+const logGrid = document.getElementById('logGrid');
+const groundsUI = document.getElementById('groundsUI');
+const groundTag = document.getElementById('currentGroundTag');
+const muteBtn = document.getElementById('muteBtn');
+const slotSel = document.getElementById('slotSel');
+document.getElementById('closeLog').onclick = ()=>logModal.classList.remove('open');
+
+runBtn.onclick = ()=>{ ensureAudio(); startRun(); };
+chumBtn.onclick = ()=>{ ensureAudio(); tryChum(); };
+resetBtn.onclick = ()=>{ if(confirm('Reset this save slot?')){ hardReset(); } };
+logBtn.onclick = ()=>logModal.classList.add('open');
+muteBtn.onclick = ()=>{ ensureAudio(); setMuted(!state.settings.muted); refreshUI(); };
+slotSel.onchange = ()=>{
+  const newSlot = parseInt(slotSel.value,10);
+  if(newSlot===state.settings.slot) return;
+  save();
+  load(newSlot);
+  buildGroundsUI();
+  refreshUI();
+};
+addEventListener('keydown', (e)=>{
+  const k = e.key.toLowerCase();
+  if(k==='r') startRun();
+  if(k==='c') tryChum();
+  if(k==='l') logModal.classList.toggle('open');
+  if(k==='m'){ ensureAudio(); setMuted(!state.settings.muted); refreshUI(); }
+});
+buyBoatBtn.onclick = ()=>tryBuy('boat');
+buyNetBtn.onclick  = ()=>tryBuy('net');
+buyCapBtn.onclick  = ()=>tryBuy('cap');
+prestigeBtn.onclick= ()=>tryPrestige();
+
+/* ============================
+   LOAD INITIAL
+============================ */
+(function init(){
+  // slot selector remember
+  const last = loadLastSlot();
+  slotSel.value = String(last);
+  load(last);
+  state.boatX = 100;
+  buildGroundsUI();
+  buildLogbook();
+  refreshUI();
+})();
+
+/* ============================
+   ECONOMY HELPERS
+============================ */
+function capacity(){ return CONFIG.baseCapacity + (state.capacityLv-1)*CONFIG.capPerLevel }
+function boatSpeed(){ return CONFIG.baseBoatSpeed + (state.boatLv-1)*CONFIG.speedPerLevel }
+function netTime(){ return Math.max(CONFIG.minNetSpeed, CONFIG.baseNetSpeed - (state.netLv-1)*CONFIG.netSpeedBonus) }
+function formatMoney(v){ return '$' + Math.round(v).toLocaleString() }
+function currentGround(){ return GROUNDS.find(g=>g.id===state.currentGround) }
+
+function refreshUI(){
+  moneyEl.textContent = formatMoney(state.money);
+  capEl.textContent = capacity();
+  boatLvEl.textContent = state.boatLv;
+  netLvEl.textContent = state.netLv;
+  multEl.textContent = 'x' + state.multiplier.toFixed(2);
+  dayBarEl.style.width = `${Math.round(dayPhase()*100)}%`;
+  stormChip.style.display = state.storming ? '' : 'none';
+  chumChip.style.display = (Date.now() < state.chumUntil) ? '' : 'none';
+  // Chum meter
+  const remain = Math.max(0, state.chumUntil - Date.now());
+  chumBar.style.width = `${100 * remain / CONFIG.chum.duration}%`;
+  chumTimer.textContent = remain ? (Math.ceil(remain/1000)+'s') : '—';
+  // Buttons
+  buyBoatBtn.textContent = `Buy (${formatMoney(CONFIG.prices.boat(state.boatLv))})`;
+  buyNetBtn.textContent  = `Buy (${formatMoney(CONFIG.prices.net(state.netLv))})`;
+  buyCapBtn.textContent  = `Buy (${formatMoney(CONFIG.prices.cap(state.capacityLv))})`;
+  buyBoatBtn.disabled = state.money < CONFIG.prices.boat(state.boatLv) || state.boatLv >= CONFIG.maxLevels;
+  buyNetBtn.disabled  = state.money < CONFIG.prices.net(state.netLv)  || state.netLv  >= CONFIG.maxLevels;
+  buyCapBtn.disabled  = state.money < CONFIG.prices.cap(state.capacityLv) || state.capacityLv >= CONFIG.maxLevels;
+  chumBtn.textContent = `🩸 Chum Water (${formatMoney(CONFIG.chum.cost)})`;
+  chumBtn.disabled = !state.chumUnlocked || state.money < CONFIG.chum.cost || (Date.now() < state.chumUntil);
+  // Prestige
+  const canPrestige = state.money >= CONFIG.prestige.unlockMoney;
+  prestigeBtn.className = 'btn ' + (canPrestige? 'gold':'ghost');
+  prestigeBtn.disabled = !canPrestige;
+  prestigeBtn.title = canPrestige? `Reset for +${Math.round(CONFIG.prestige.bonusPer*100)}% income` : `Requires ${formatMoney(CONFIG.prestige.unlockMoney)}`;
+  // Grounds tag
+  groundTag.textContent = currentGround().name;
+  groundTag.className = 'tag ok';
+  // Mute
+  muteBtn.textContent = state.settings.muted? '🔇 Sound: Off' : '🔈 Sound: On';
+  // Logbook populate lightly per frame (cheap)
+  buildLogbook();
+}
+
+/* ============================
+   PURCHASES & PRESTIGE
+============================ */
+function tryBuy(kind){
+  const lv = kind==='boat'? state.boatLv : kind==='net'? state.netLv : state.capacityLv;
+  const price = CONFIG.prices[kind](lv);
+  if(state.money >= price){
+    state.money -= price;
+    if(kind==='boat') state.boatLv++;
+    if(kind==='net')  state.netLv++;
+    if(kind==='cap')  state.capacityLv++;
+    if(!state.chumUnlocked) state.chumUnlocked = true;
+    save(); refreshUI();
+  }
+}
+function tryPrestige(){
+  if(state.money < CONFIG.prestige.unlockMoney) return;
+  const bonus = CONFIG.prestige.bonusPer;
+  if(confirm(`Prestige now?\n\nYou’ll reset money, upgrades, and unlocks (except logbook), and gain a permanent +${Math.round(bonus*100)}% income multiplier.\n\nProceed?`)){
+    state.prestigeCount = (state.prestigeCount||0)+1;
+    state.multiplier = 1 + state.prestigeCount * bonus;
+    // Reset progress but keep logbook
+    const keepLog = state.logbook;
+    const keepSettings = state.settings;
+    const keepSlot = state.settings.slot;
+    const keepDayStart = state.dayStart;
+    const keepGrounds = { harbor:true }; // re-lock others
+    state = DEFAULT_STATE();
+    state.settings = keepSettings; state.settings.slot = keepSlot;
+    state.dayStart = keepDayStart;
+    state.logbook = keepLog;
+    state.unlockedGrounds = keepGrounds;
+    state.multiplier = 1 + (state.prestigeCount||0)*bonus; // ensure
+    save(); refreshUI();
+  }
+}
+
+/* ============================
+   GROUNDS UI
+============================ */
+function buildGroundsUI(){
+  groundsUI.innerHTML = '';
+  for(const g of GROUNDS){
+    const row = document.createElement('div');
+    row.className = 'grid';
+    const left = document.createElement('div');
+    left.innerHTML = `<strong>${g.name}</strong><br><small class="legend">Odds & values ${g.valueMul>1? '+'+Math.round((g.valueMul-1)*100)+'%':''} · Travel ${Math.round((g.dist-0.8)*1000)}m</small>`;
+    const right = document.createElement('div');
+    const unlocked = !!state.unlockedGrounds[g.id];
+    if(unlocked){
+      const b = document.createElement('button');
+      b.className = 'btn ' + (state.currentGround===g.id ? 'primary' : 'ghost');
+      b.textContent = state.currentGround===g.id ? 'Selected' : 'Select';
+      b.onclick = ()=>{ state.currentGround = g.id; refreshUI(); save(); };
+      right.appendChild(b);
+    }else{
+      const b = document.createElement('button');
+      b.className = 'btn gold';
+      b.textContent = `Unlock ${formatMoney(g.unlock)}`;
+      b.onclick = ()=>{
+        if(state.money>=g.unlock){
+          state.money -= g.unlock;
+          state.unlockedGrounds[g.id]=true;
+          state.currentGround = g.id;
+          save(); buildGroundsUI(); refreshUI();
+        }
+      };
+      right.appendChild(b);
+    }
+    row.appendChild(left); row.appendChild(right);
+    groundsUI.appendChild(row);
+  }
+}
+
+/* ============================
+   CHUM
+============================ */
+function tryChum(){
+  if(!state.chumUnlocked) return;
+  if(Date.now()<state.chumUntil) return;
+  if(state.money >= CONFIG.chum.cost){
+    state.money -= CONFIG.chum.cost;
+    state.chumUntil = Date.now() + CONFIG.chum.duration;
+    save(); refreshUI();
+  }
+}
+
+/* ============================
+   FISHING / CATCH ROLLS
+============================ */
+function buildWeights(chummed){
+  const ground = currentGround();
+  let total=0, acc=[];
+  for(const f of FISH){
+    const base = (chummed? CHUM_W : BASE_W)[f.id] || 0;
+    let w = base;
+    // ground multipliers
+    const gm = ground.weights[f.id] || 1;
+    w *= gm;
+    if(w<=0) continue;
+    total += w;
+    acc.push({f, total, w});
+  }
+  return {acc,total};
+}
+function pickFish(chummed){
+  const table = buildWeights(chummed);
+  const r = Math.random()*table.total;
+  for(const a of table.acc){ if(r<=a.total) return a.f; }
+  return table.acc[table.acc.length-1].f;
+}
+function rollCatch(maxCount, chummed){
+  const min = Math.ceil(maxCount*0.4), max = maxCount;
+  const n = Math.min(max, Math.max(1, Math.round(min + (max-min)*Math.pow(Math.random(),0.7))));
+  const out=[];
+  for(let i=0;i<n;i++){
+    let f = pickFish(chummed);
+    // Rare upgrade without chum
+    if(!chummed && Math.random()<0.02){
+      const big = FISH.filter(x=>x.big);
+      f = big[Math.floor(Math.random()*big.length)];
+    }
+    out.push(f);
+  }
+  return out;
+}
+
+/* ============================
+   RENDERING
+============================ */
+function dayPhase(){ return ((performance.now() - state.dayStart) % CONFIG.dayCycleMs) / CONFIG.dayCycleMs; }
+function lerp(a,b,t){ return a + (b-a)*t }
+function hexToRgb(h){const x=h.replace('#','');const n=parseInt(x.length===3?x.split('').map(s=>s+s).join(''):x,16);return{r:(n>>16)&255,g:(n>>8)&255,b:n&255}}
+function lerpColor(c1,c2,t){const a=hexToRgb(c1),b=hexToRgb(c2);const r=Math.round(lerp(a.r,b.r,t)),g=Math.round(lerp(a.g,b.g,t)),bl=Math.round(lerp(a.b,b.b,t));return `rgb(${r},${g},${bl})`}
+function skyColors(p){
+  if(p<0.25){const k=p/0.25;return{top:lerpColor('#0b0f22','#3b5cc9',k),mid:lerpColor('#1b2144','#7fb2ff',k),bot:lerpColor('#36223a','#ffd27a',k)}}
+  else if(p<0.5){const k=(p-0.25)/0.25;return{top:lerpColor('#3b5cc9','#4a7cff',k),mid:lerpColor('#7fb2ff','#a8cdff',k),bot:lerpColor('#ffd27a','#c9eaff',k)}}
+  else if(p<0.75){const k=(p-0.5)/0.25;return{top:lerpColor('#4a7cff','#2c3f7a',k),mid:lerpColor('#a8cdff','#5c72b1',k),bot:lerpColor('#c9eaff','#ff8c6a',k)}}
+  else{const k=(p-0.75)/0.25;return{top:lerpColor('#2c3f7a','#0b0f22',k),mid:lerpColor('#5c72b1','#141a31',k),bot:lerpColor('#ff8c6a','#0d1124',k)}}
+}
+function drawSky(){
+  const p = dayPhase(); const cols = skyColors(p);
+  const w=canvas.width, h=canvas.height, skyH=h*0.5;
+  const g=ctx.createLinearGradient(0,0,0,skyH);
+  g.addColorStop(0, cols.top); g.addColorStop(0.6, cols.mid); g.addColorStop(1, cols.bot);
+  ctx.fillStyle=g; ctx.fillRect(0,0,w,skyH);
+  // Sun/Moon
+  const arcY=skyH*0.95, arcR=w*0.42, ang=Math.PI*(1-p); const sx=w/2+Math.cos(ang)*arcR, sy=arcY-Math.sin(ang)*arcR*0.55;
+  const day = p>0.15 && p<0.65;
+  ctx.beginPath(); ctx.arc(sx,sy, day?16:12,0,Math.PI*2); ctx.fillStyle=day?'#ffe39a':'#dde6ff'; ctx.shadowColor=ctx.fillStyle; ctx.shadowBlur=18; ctx.fill(); ctx.shadowBlur=0;
+  // Clouds
+  const cloudCount=6;
+  for(let i=0;i<cloudCount;i++){ const cx=(performance.now()*0.02+i*200)%(w+220)-110; const cy=40+(i%3)*22+(i*31)%17; drawCloud(cx, cy, state.storming); }
+}
+function drawCloud(x,y,dark=false){
+  ctx.save(); ctx.translate(x,y); ctx.fillStyle=dark? '#2a3555':'rgba(255,255,255,.9)'; blob(0,0,60,22); blob(26,-8,28,16); blob(-34,-6,26,14); ctx.restore();
+}
+function blob(x,y,w,h){
+  ctx.beginPath();
+  for(let a=0;a<Math.PI*2;a+=Math.PI/16){const rx=w/2+Math.sin(a*3)*3, ry=h/2+Math.cos(a*2)*2, px=x+Math.cos(a)*rx, py=y+Math.sin(a)*ry; a===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}
+  ctx.closePath(); ctx.fill();
+}
+function drawWater(){
+  const w=canvas.width, h=canvas.height, waterY=h*0.5, waterH=h*0.5;
+  // Base water gradient (slightly deeper color in ocean)
+  const ground = currentGround();
+  const baseTop = ground.id==='ocean' ? '#072b58' : ground.id==='coast' ? '#093366' : '#0b3d77';
+  const baseBot = ground.id==='ocean' ? '#041d3c' : ground.id==='coast' ? '#082a55' : '#06274d';
+  const g=ctx.createLinearGradient(0,waterY,0,h);
+  g.addColorStop(0, baseTop); g.addColorStop(1, baseBot);
+  ctx.fillStyle=g; ctx.fillRect(0,waterY,w,waterH);
+
+  // Waves
+  const t=performance.now()/1000; const amp = state.storming? 10: 6;
+  ctx.beginPath();
+  for(let x=0;x<=w;x+=2){ const y=waterY+Math.sin((x*0.02)+(t*2))*amp + Math.sin((x*0.07)-(t*1.5))*(amp*0.5); x===0?ctx.moveTo(0,y):ctx.lineTo(x,y); }
+  ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.closePath(); ctx.fillStyle='rgba(255,255,255,0.06)'; ctx.fill();
+
+  // Chum zone
+  if(Date.now()<state.chumUntil){
+    const zoneX = w*0.78, zoneW = w*0.18;
+    const grd = ctx.createLinearGradient(zoneX,waterY,zoneX,waterY+waterH*0.66);
+    grd.addColorStop(0,'rgba(255,140,160,0.29)'); grd.addColorStop(1,'rgba(255,95,120,0.0)');
+    ctx.fillStyle=grd; ctx.fillRect(zoneX,waterY,zoneW,waterH*0.66);
+  }
+  // Rain
+  if(state.storming){
+    ctx.strokeStyle='rgba(200,220,255,.4)'; ctx.lineWidth=1;
+    const drops=200, seed=(Math.floor(performance.now()/30)%10000);
+    for(let i=0;i<drops;i++){ const rx=(i*97+seed*13)%(w+60)-30, ry=(i*13+seed*29)%waterH; ctx.beginPath(); ctx.moveTo(rx, waterY+ry); ctx.lineTo(rx+4, waterY+ry+10); ctx.stroke(); }
+  }
+}
+function drawDock(){
+  const w=canvas.width, h=canvas.height, waterY=h*0.5;
+  ctx.save();
+  for(let i=0;i<4;i++){ const x=40+i*14, top=waterY-16; ctx.fillStyle='#5b402c'; ctx.fillRect(x,top,10,60); ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(x, top+48, 10, 12); }
+  ctx.fillStyle='#6b4b34'; ctx.fillRect(20, waterY-26, 110, 10);
+  ctx.fillStyle='#845e43'; ctx.fillRect(20, waterY-36, 110, 10);
+  ctx.restore();
+}
+function roundedRect(x,y,w,h,r,fill,stroke){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y, x+w,y+h, r); ctx.arcTo(x+w,y+h, x,y+h, r); ctx.arcTo(x,y+h, x,y, r); ctx.arcTo(x,y, x+w,y, r); if(fill) ctx.fill(); if(stroke) ctx.stroke(); }
+function miniFishSprite(color){
+  ctx.save(); ctx.scale(0.9,0.9); ctx.fillStyle=color;
+  ctx.beginPath(); ctx.ellipse(0,0,4,2,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-5,0); ctx.lineTo(-8,-2); ctx.lineTo(-8,2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(2,-0.5,0.7,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+function drawNetFishPreview(){
+  const sample = state.catchResults.slice(0,6);
+  for(let i=0;i<sample.length;i++){ const f=sample[i]; ctx.save(); ctx.translate(-6+(i%3)*6,-3+Math.floor(i/3)*6); miniFishSprite(f.color); ctx.restore(); }
+}
+function drawBoat(){
+  const w=canvas.width, h=canvas.height, waterY=h*0.5;
+  const t=performance.now()/1000;
+  const baseY = waterY - 12 + Math.sin(t*2 + state.boatX*0.02) * (state.storming? 4.5:2.5);
+  ctx.save(); ctx.translate(state.boatX, baseY);
+  // Hull
+  ctx.beginPath(); ctx.moveTo(-38,0); ctx.lineTo(36,0); ctx.lineTo(28,12); ctx.lineTo(-30,12); ctx.closePath();
+  ctx.fillStyle='#a23d2d'; ctx.fill(); ctx.fillStyle='#66261e'; ctx.fillRect(-30,12,58,4);
+  // Cabin
+  ctx.fillStyle='#e7f0ff'; ctx.fillRect(-12,-14,22,14); ctx.fillStyle='#4d6bb3'; ctx.fillRect(-8,-10,6,6); ctx.fillRect(2,-10,6,6);
+  ctx.fillStyle='#a23d2d'; ctx.fillRect(-15,-2,28,2);
+  // Mast & arm
+  ctx.strokeStyle='#c2c7d6'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(10,-14); ctx.lineTo(10,-28); ctx.stroke(); ctx.beginPath(); ctx.moveTo(10,-28); ctx.lineTo(40,-10); ctx.stroke();
+  // Net line/bag
+  const depth=state.netDepth; const netLen=40+depth*60;
+  ctx.strokeStyle='#e0e6f5'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(40,-10); ctx.lineTo(40, -10 + netLen); ctx.stroke();
+  ctx.save(); ctx.translate(40, -10 + netLen); ctx.fillStyle='rgba(230,240,255,0.65)'; roundedRect(-10,-6,20,12,5,true,false);
+  if(depth<0.2 && state.phase==='back'){ drawNetFishPreview(); }
+  ctx.restore();
+  ctx.restore();
+}
+function drawHUD(){
+  const w=canvas.width, h=canvas.height, waterY=h*0.5;
+  ctx.fillStyle='#f0c95a';
+  for(let i=0;i<3;i++){ const x=w*0.7+i*40; ctx.beginPath(); ctx.arc(x, waterY-6+Math.sin((performance.now()/500)+i)*1.2, 3,0,Math.PI*2); ctx.fill(); }
+}
+
+/* ============================
+   LOGBOOK
+============================ */
+function fishSVG(color){
+  return `<svg viewBox="-24 -12 48 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="${color}" stop-opacity="1"/><stop offset="1" stop-color="#ffffff" stop-opacity=".2"/></linearGradient></defs>
+    <ellipse cx="0" cy="0" rx="14" ry="8" fill="url(#g1)" stroke="rgba(0,0,0,.25)"/>
+    <path d="M-18,0 L-24,-6 L-24,6 Z" fill="${color}" />
+    <circle cx="6" cy="-1" r="1.3" fill="#fff"/><circle cx="6" cy="-1" r=".7" fill="#1b2a50"/>
+    <path d="M12,-2 C14,-1 14,1 12,2" stroke="rgba(0,0,0,.3)" stroke-width="1.2" fill="none"/>
+  </svg>`;
+}
+function buildLogbook(){
+  logGrid.innerHTML = '';
+  for(const f of FISH){
+    const owned = state.logbook[f.id]?.count || 0;
+    const card = document.createElement('div');
+    card.className='card';
+    card.innerHTML = `${fishSVG(f.color)}<div><h4>${owned? '✅ ' : ''}${f.name}</h4><p>Value: ${formatMoney(f.value)} · Caught: ${owned}</p></div>`;
+    logGrid.appendChild(card);
+  }
+}
+
+/* ============================
+   TRIP STATE MACHINE
+============================ */
+function startRun(){
+  if(state.running) return;
+  state.running = true; state.phase='out'; state.tPhaseStart=performance.now(); state.catchResults=[];
+  runBtn.disabled = true;
+}
+function phaseElapsed(){ return (performance.now() - state.tPhaseStart)/1000 }
+function updateTrip(dt){
+  if(!state.running) return;
+
+  const w=canvas.width;
+  const startX=100;
+  const endX = w * currentGround().dist;
+
+  if(state.phase==='out'){
+    const dist = boatSpeed()*dt;
+    state.boatX = Math.min(endX, state.boatX + dist);
+    if(state.boatX>=endX){
+      state.phase='fish_down'; state.tPhaseStart=performance.now(); state.netDepth=0; playWinch(netTime());
+    }
+  }else if(state.phase==='fish_down'){
+    const T=netTime();
+    state.netDepth = Math.min(1, phaseElapsed()/T);
+    if(state.netDepth>=1){
+      playSplash();
+      const chummed = Date.now() < state.chumUntil;
+      state.catchResults = rollCatch(capacity(), chummed);
+      state.phase='fish_up'; state.tPhaseStart=performance.now(); playWinch(netTime());
+    }
+  }else if(state.phase==='fish_up'){
+    const T=netTime();
+    state.netDepth = Math.max(0, 1 - phaseElapsed()/T);
+    if(state.netDepth<=0){ state.phase='back'; state.tPhaseStart=performance.now(); }
+  }else if(state.phase==='back'){
+    const dist = boatSpeed()*dt;
+    state.boatX = Math.max(startX, state.boatX - dist);
+    if(state.boatX<=startX){
+      state.phase='unload'; state.tPhaseStart=performance.now();
+      // Award money with ground/value multipliers and prestige multiplier
+      const g = currentGround();
+      let total=0; const summary={};
+      for(const f of state.catchResults){
+        const worth = f.value * g.valueMul * state.multiplier;
+        total += worth;
+        if(!state.logbook[f.id]) state.logbook[f.id]={count:0,discovered:true};
+        state.logbook[f.id].count++;
+        summary[f.name]=(summary[f.name]||0)+1;
+      }
+      state.money += Math.round(total);
+
+      const parts=[];
+      for(const [name,count] of Object.entries(summary)){
+        const fish = FISH.find(x=>x.name===name);
+        parts.push(`<span title="${name}">${name} × ${count} (${formatMoney(fish.value*g.valueMul*state.multiplier)})</span>`);
+      }
+      lastCatchEl.innerHTML = (parts.length? `${parts.join(' · ')}<br><strong>Total: ${formatMoney(total)}</strong> <span class="tag ok">Ground: ${g.name}</span>` : 'Caught nothing…');
+      save(); refreshUI();
+    }
+  }else if(state.phase==='unload'){
+    if(phaseElapsed()>0.6){ state.phase='idle'; state.running=false; runBtn.disabled=false; }
+  }
+}
+
+/* ============================
+   STORMS
+============================ */
+function maybeStartStorm(){
+  if(state.storming) return;
+  if(Math.random() < (CONFIG.stormChancePerMinute/6)){
+    const len = CONFIG.stormLengthMs[0] + Math.random()*(CONFIG.stormLengthMs[1]-CONFIG.stormLengthMs[0]);
+    state.stormUntil = Date.now() + len; state.storming=true;
+    ensureAudio(); startRain();
+  }
+}
+setInterval(maybeStartStorm, 10_000);
+
+/* ============================
+   MAIN LOOP
+============================ */
+let lastT = performance.now();
+function tick(){
+  requestAnimationFrame(tick);
+  const nowp = performance.now(), dt = Math.min(0.05, (nowp-lastT)/1000); lastT = nowp;
+
+  // Storm timeout & audio
+  if(state.storming && Date.now()>state.stormUntil){ state.storming=false; stopRain(); }
+
+  updateTrip(dt);
+
+  // Render
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drawSky(); drawWater(); drawDock(); drawBoat(); drawHUD();
+
+  refreshUI(); // cheap per frame
+}
+tick();
+
+/* ============================
+   RESET
+============================ */
+function hardReset(){
+  localStorage.removeItem(slotKey(state.settings.slot));
+  state = DEFAULT_STATE(); state.settings.slot = parseInt(slotSel.value,10);
+  state.boatX=100; buildGroundsUI(); buildLogbook(); save(); refreshUI();
+}
+
+/* ============================
+   LOGBOOK INIT
+============================ */
+buildLogbook();
+</script>
+</body>
+</html>
